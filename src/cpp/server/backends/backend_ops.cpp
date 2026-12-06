@@ -20,6 +20,24 @@ namespace backends {
 using lemon::utils::path_from_utf8;
 using lemon::utils::path_to_utf8;
 
+std::string validate_companion_directory(const ModelInfo& info,
+                                         const std::string& directory,
+                                         const std::vector<std::string>& roles) {
+    for (const auto& role : roles) {
+        if (info.checkpoint(role).empty()) continue;
+        const std::string path = info.resolved_path(role);
+        std::error_code ec;
+        if (directory.empty() || path.empty() ||
+            !fs::equivalent(path_from_utf8(directory),
+                            path_from_utf8(path).parent_path(), ec) || ec) {
+            return "model '" + info.model_name + "' checkpoint '" + role +
+                   "' must be in the model directory scanned by " + info.recipe +
+                   " (" + directory + "). Select a colocated companion.";
+        }
+    }
+    return "";
+}
+
 // Default checkpoint resolution: the shared remote-registry cache behavior. Locate the
 // requested variant (or auxiliary file like mmproj) within the active snapshot,
 // falling back to the main repo and finally the model cache directory.
